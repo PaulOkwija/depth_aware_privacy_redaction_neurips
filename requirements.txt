@@ -1,0 +1,37 @@
+# Core deep learning
+torch>=2.1.0
+torchvision>=0.16.0
+
+# Detection, segmentation, pose
+ultralytics>=8.0.0          # YOLOv8m-seg, YOLOv8m-pose, YOLOv8m
+
+# Depth estimation
+transformers>=4.40.0         # Depth Anything V2 via HuggingFace
+accelerate>=0.24.0
+timm>=0.9.0                  # backbone dependency for DA-V2
+
+# Re-identification (OSNet — required to match paper §4.2)
+torchreid>=1.4.0
+
+# Computer vision utilities
+opencv-python-headless>=4.8.0
+Pillow>=10.0.0
+
+# Scientific computing
+numpy>=1.24.0
+scipy>=1.11.0
+
+# Data & visualisation
+pandas>=2.0.0
+matplotlib>=3.7.0
+
+# Progress bars & utilities
+tqdm>=4.65.0
+
+# Optional: Kaggle data download utility (used in notebook 03)
+gdown>=4.7.0
+
+# ── RealSense scripts (realsense/ folder only) ─────────────────────────────
+# Install separately if using live camera:
+#   pip install pyrealsense2
+# Requires Intel RealSense SDK: https://github.com/IntelRealSense/librealsense

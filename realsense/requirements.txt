@@ -1,0 +1,15 @@
+# ── Intel RealSense SDK ───────────────────────────────────────────────────────
+# Install the Python wrapper for librealsense2.
+# The SDK itself must be installed separately from https://github.com/IntelRealSense/librealsense
+pyrealsense2
+
+# ── Computer vision & deep learning ──────────────────────────────────────────
+numpy
+opencv-python          # use opencv-python-headless if running headless
+ultralytics            # YOLOv8 (seg + pose)
+
+# ── depth_anon package (from the parent repo) ─────────────────────────────────
+# The scripts import from depth_anon via sys.path.  No pip install needed
+# as long as you run from inside the repo, but these are the sub-dependencies:
+torch
+torchvision
