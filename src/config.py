@@ -22,11 +22,9 @@ DAV2_MODEL_ID = "depth-anything/Depth-Anything-V2-Small-hf"
 REID_MODEL_NAME = "osnet_x1_0"         # torchreid model name
 
 # ── Head geometry (paper §4.4) ──────────────────────────────────────────────────
-HEAD_FRAC         = 0.25    # top fraction of person bbox treated as head region
-HEAD_KP_IDX       = [0, 1, 2, 3, 4]   # COCO: nose, L_eye, R_eye, L_ear, R_ear
-HEAD_KP_CONF_THR  = 0.30
-HEAD_KP_PAD_PX    = 10
-HEAD_FALLBACK_FRAC = 0.20   # fraction of body bbox used when no keypoints detected
+
+
+
 
 # ── PRS smoothing (paper Eq. 2) ─────────────────────────────────────────────────
 SMOOTH_WIN = 5              # per-track moving average window (frames)

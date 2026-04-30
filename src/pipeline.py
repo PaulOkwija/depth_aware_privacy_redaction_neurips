@@ -32,7 +32,7 @@ from ultralytics import YOLO
 from src.config import (
     YOLO_SEG_MODEL, YOLO_POSE_MODEL, YOLO_CONF,
     DAV2_MODEL_ID,
-    HEAD_FRAC, HEAD_KP_IDX, HEAD_KP_CONF_THR, HEAD_KP_PAD_PX, HEAD_FALLBACK_FRAC,
+
     SMOOTH_WIN,
     ACCESSORY_CLASSES, ACCESSORY_IOU_THR, ACCESSORY_MARGIN, DILATION_PX,
     EQUATIONS, MODES,
@@ -103,41 +103,75 @@ def head_disparity(
 
 
 # ── Head box helpers ─────────────────────────────────────────────────────────────
+# Based on ref/detection.py: derive_head_box_from_keypoints
+# Key design decisions (see ref/detection.py comments):
+#   - Only COCO face keypoints 0-4 (nose, eyes, ears). Shoulders (5,6) are
+#     excluded because they are ~1.5-2x wider than the head and inflate a_head.
+#   - Confidence threshold 0.5 (not 0.3). YOLOv8 outputs (0,0,0) for invisible
+#     keypoints; the higher threshold prevents treating them as valid points at
+#     the frame top-left corner.
+#   - Requires >= 3 visible keypoints for a stable bounding box.
+#   - Padding is based on face_size = max(width, height) so it is stable
+#     regardless of head pitch: 40% sideways, 85% top, 65% bottom.
+#   - No HEAD_FRAC geometric fallback. When keypoints are unavailable head_box
+#     stays None and body depth is used for disparity (see process loop below).
+
+_HEAD_KP_INDICES = [0, 1, 2, 3, 4]  # nose, left_eye, right_eye, left_ear, right_ear
+_HEAD_KP_CONF_THR = 0.5             # higher threshold avoids (0,0,0) ghost points
+
+
+def _clip_box(x1: float, y1: float, x2: float, y2: float,
+              W: int, H: int) -> list[float]:
+    x1 = max(0.0, min(float(W - 1), x1))
+    y1 = max(0.0, min(float(H - 1), y1))
+    x2 = max(x1 + 1.0, min(float(W), x2))
+    y2 = max(y1 + 1.0, min(float(H), y2))
+    return [x1, y1, x2, y2]
+
 
 def _head_box_from_keypoints(kps: np.ndarray, body_box: list, frame_shape: tuple) -> Optional[list]:
-    """Derive head bbox from COCO keypoints (nose, eyes, ears)."""
+    """
+    Derive head bounding box from COCO face keypoints (nose, eyes, ears).
+
+    Mirrors ref/detection.py: derive_head_box_from_keypoints.
+    Returns None when fewer than 3 keypoints are visible at confidence > 0.5.
+    """
     H, W = frame_shape[:2]
-    x1, y1, x2, y2 = [float(v) for v in body_box]
-    person_w = max(x2 - x1, 1.0)
-    person_h = max(y2 - y1, 1.0)
 
-    vis = [i for i in HEAD_KP_IDX if i < len(kps) and kps[i, 2] > HEAD_KP_CONF_THR]
-    if len(vis) < 2:
+    if kps.shape[0] > max(_HEAD_KP_INDICES):
+        head_kps = kps[_HEAD_KP_INDICES]
+    else:
+        head_kps = kps  # model returned fewer keypoints than expected
+
+    # Filter by confidence > 0.5 to avoid (0,0,0) ghost points
+    if head_kps.shape[1] >= 3:
+        visible = head_kps[head_kps[:, 2] > _HEAD_KP_CONF_THR][:, :2]
+    else:
+        visible = head_kps[(head_kps[:, :2] > 0).all(axis=1)][:, :2]
+
+    if visible.shape[0] < 3:
         return None
 
-    pts = kps[vis, :2]
-    shoulder_w = (float(np.linalg.norm(kps[5, :2] - kps[6, :2]))
-                  if len(kps) > 6 and kps[5, 2] > 0.3 and kps[6, 2] > 0.3
-                  else 0.35 * person_w)
-    pad_x      = max(HEAD_KP_PAD_PX, 0.30 * shoulder_w)
-    pad_top    = max(HEAD_KP_PAD_PX, 0.25 * shoulder_w)
-    pad_bot    = max(HEAD_KP_PAD_PX, 0.18 * shoulder_w)
+    x_min = float(np.floor(visible[:, 0].min()))
+    y_min = float(np.floor(visible[:, 1].min()))
+    x_max = float(np.ceil(visible[:, 0].max()))
+    y_max = float(np.ceil(visible[:, 1].max()))
+    width  = max(12.0, x_max - x_min)
+    height = max(12.0, y_max - y_min)
 
-    hx1 = max(x1, float(pts[:, 0].min()) - pad_x)
-    hx2 = min(x2, float(pts[:, 0].max()) + pad_x)
-    hy1 = max(y1, float(pts[:, 1].min()) - pad_top)
-    hy2 = min(y2, float(pts[:, 1].max()) + pad_bot)
+    # Padding based on the larger face dimension for pitch-stability
+    face_size = max(width, height)
+    pad_x      = round(face_size * 0.40)
+    pad_top    = round(face_size * 0.85)
+    pad_bottom = round(face_size * 0.65)
 
-    if hx2 <= hx1 or hy2 <= hy1:
-        return None
-    return [max(0.0, hx1), max(0.0, hy1), min(float(W), hx2), min(float(H), hy2)]
-
-
-def _fallback_head_box(body_box: list, H: int, W: int) -> list:
-    """Top HEAD_FRAC fraction of body bbox as head region fallback."""
-    x1, y1, x2, y2 = [float(v) for v in body_box]
-    y2h = min(float(H), y1 + HEAD_FRAC * max(y2 - y1, 1.0))
-    return [max(0.0, x1), max(0.0, y1), min(float(W), x2), max(y1 + 1.0, y2h)]
+    return _clip_box(
+        x_min - pad_x,
+        y_min - pad_top,
+        x_max + pad_x,
+        y_max + pad_bottom,
+        W, H,
+    )
 
 
 # ── Accessory merging ────────────────────────────────────────────────────────────
@@ -324,25 +358,38 @@ class RedactionPipeline:
             # Dilation
             mask = dilate_mask(mask, DILATION_PX)
 
-            # Head box for disparity & area-based equations
+            # Head box from face keypoints (nose, eyes, ears — no shoulders).
+            # Returns None when < 3 keypoints are visible at conf > 0.5.
             kps_for_person = None
             for j, pbox in enumerate(pose_boxes):
                 if _box_iou(body_box, pbox) > 0.4 and j < len(pose_kps):
                     kps_for_person = pose_kps[j]
                     break
-            if kps_for_person is not None:
-                head_box = _head_box_from_keypoints(kps_for_person, body_box, frame_bgr.shape)
-            else:
-                head_box = None
-            if head_box is None:
-                head_box = _fallback_head_box(body_box, H, W)
+            head_box = (
+                _head_box_from_keypoints(kps_for_person, body_box, frame_bgr.shape)
+                if kps_for_person is not None
+                else None
+            )
 
-            # Compute disparity for head region (paper Eq. 1)
-            d = head_disparity(disp_map, head_box)
+            # Compute disparity: use head box when available, else fall back to
+            # body mask median (no HEAD_FRAC geometric fabrication).
+            if head_box is not None:
+                d = head_disparity(disp_map, head_box)
+            else:
+                # Fallback: median disparity over the full body mask
+                body_mask_bool = (cv2.resize(
+                    (mask_t.cpu().numpy() > 0.5).astype(np.uint8), (W, H),
+                    interpolation=cv2.INTER_NEAREST,
+                ) > 0)
+                roi = disp_map[body_mask_bool]
+                d = float(np.median(roi)) if roi.size > 0 else 0.0
 
             # Compute head and body areas
-            hx1, hy1, hx2, hy2 = head_box
-            a_head = max(0.0, hx2 - hx1) * max(0.0, hy2 - hy1)
+            if head_box is not None:
+                hx1, hy1, hx2, hy2 = head_box
+                a_head = max(0.0, hx2 - hx1) * max(0.0, hy2 - hy1)
+            else:
+                a_head = 0.0
             bx1, by1, bx2, by2 = body_box
             a_body = max(0.0, bx2 - bx1) * max(0.0, by2 - by1)
             a_img  = float(H * W)

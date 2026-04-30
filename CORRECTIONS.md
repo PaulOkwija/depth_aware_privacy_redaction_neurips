@@ -125,14 +125,15 @@ were not anonymised, which would improve measured privacy scores artificially.
 
 ---
 
-## 🟡 Moderate — Head Fraction Parameter
+## 🟡 Moderate — Head Fraction Parameter Deprecation
 
 | Parameter | Paper §4.4 | Original notebook | Corrected notebook |
 |:----------|:----------:|:-----------------:|:-----------------:|
-| `HEAD_FRAC` | `f = 0.25` | `0.30` | ✅ `0.25` |
+| `HEAD_FRAC` | `f = 0.25` | `0.30` | ✅ Deprecated (Face Keypoints) |
 
-The head fraction controls how much of the top of the person bounding box is treated as the
-head region for disparity and headbbox area computation. The paper states f = 0.25 throughout.
+The head fraction originally controlled how much of the top of the person bounding box is treated as the
+head region for disparity and headbbox area computation. This heuristic approach has been fully deprecated and
+replaced by robust face-keypoint detection for head box estimation to solve stability issues.
 
 ---
 
@@ -175,7 +176,7 @@ The following items in the paper are consistent with the code:
 | 3 | 🟠 Important | Paper §3.2, §4.4 | α_r = 4.5 vs calibrated 1.0 | Clarify paper |
 | 4 | 🟡 Moderate | Notebook 02 | YOLO model size (n→m) | ✅ Fixed in code |
 | 5 | 🟡 Moderate | Notebook 02 | YOLO_CONF 0.25→0.15 | ✅ Fixed in code |
-| 6 | 🟡 Moderate | Notebook 02 | HEAD_FRAC 0.30→0.25 | ✅ Fixed in code |
+| 6 | 🟡 Moderate | Notebook 02 | HEAD_FRAC deprecated (Face Keypoints) | ✅ Fixed in code |
 | 7 | 🟡 Moderate | Notebook 02 | ResNet50→OSNet ReID | ✅ Fixed in code |
 | 8 | 🟠 Important | Paper §3.4 vs notebooks | Contour distortion not applied in experiments | ⚠️ See below |
 

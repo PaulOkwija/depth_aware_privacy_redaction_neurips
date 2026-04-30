@@ -69,7 +69,7 @@ def prs_headbbox(
 
     Args:
         a_head: Head bounding-box area in pixels
-                (= body_width × HEAD_FRAC × body_height).
+
         a_img:  Frame area in pixels.
         alpha:  Override EVAL_ALPHA["headbbox"] if provided.
 
