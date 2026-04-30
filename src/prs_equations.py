@@ -86,28 +86,30 @@ def prs_headbbox(
 def prs_pure_head_depth(
     disparity: float,
     alpha: Optional[float] = None,
+    k: float = 3.0,
 ) -> float:
     """
     Disparity-only PRS — no area term (this work).
 
-    Paper Eq. (4):
-        s_pure_head_depth = α_depth · ln(1 + 99·d)
+    Paper Eq. (4) updated:
+        s_pure_head_depth = 1 + α_depth · ln(1 + 99·d^k)
 
-    At d=1 (nearest): s ≈ α_depth · ln(100) ≈ 4.61 · α_depth
-    At d=0 (farthest): s = 0
+    At d=1 (nearest): s ≈ 1 + α_depth · ln(100) ≈ 1 + 4.61 · α_depth
+    At d=0 (farthest): s = 1
 
     Args:
         disparity: Head disparity d ∈ [0, 1] from Depth Anything V2.
                    d=1 → nearest (high privacy risk),
                    d=0 → farthest (low privacy risk).
         alpha:     Override EVAL_ALPHA["pure_head_depth"] if provided.
+        k:         Disparity exponent to adjust curve shape (default 3.0).
 
     Returns:
-        Raw PRS score before smoothing and floor.
+        Raw PRS score before smoothing.
     """
     alpha = alpha if alpha is not None else EVAL_ALPHA["pure_head_depth"]
     d = float(max(0.0, min(1.0, disparity)))
-    return alpha * math.log1p(99.0 * d)
+    return 1.0 + alpha * math.log1p(99.0 * (d ** k))
 
 
 def prs_live_no_alpha(

@@ -7,7 +7,7 @@ Carnegie Mellon University Africa
 ---
 
 > **Paper:** *Depth-Aware Adaptive Privacy Redaction for Action Recognition: Beyond 2D Area Proxies* (NeurIPS 2026 submission)  
-> **Dataset:** [PEViD-HD](https://mmspg.epfl.ch/downloads/pevid/) — Privacy Evaluation Video Dataset (HD)  
+> **Dataset:** [PEViD-HD](https://mmspg.epfl.ch/downloads/pevid/) - Privacy Evaluation Video Dataset (HD)  
 > **Depth model:** [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf)
 
 ---
@@ -22,22 +22,22 @@ Surveillance systems must balance identity protection against the visual feature
 
 ### Single-Video Balance Leaderboard (PEViD-HD `validation_video_1`)
 
-| Rank | Configuration | Privacy 𝒫 | Utility 𝒰 | **Balance ℬ** | Δ vs baseline |
+| Rank | Configuration | Privacy | Utility | **Balance** | Delta vs baseline |
 |:----:|:-------------|:---------:|:---------:|:------------:|:------------:|
 | 1 | `pure_head_depth` + pixelate | 0.789 | 0.795 | **0.792** | +0.055 |
 | 2 | `live_no_alpha` + blur | 0.768 | 0.756 | 0.762 | +0.025 |
 | 3 | `headbbox` + pixelate | 0.866 | 0.642 | 0.754 | +0.017 |
-| 4 *(baseline)* | `fullbbox` + pixelate | 0.866 | 0.608 | 0.737 | — |
+| 4 *(baseline)* | `fullbbox` + pixelate | 0.866 | 0.608 | 0.737 | - |
 
 ### Re-Identification Suppression (cross-camera, `stealing_night_outdoor_1_2`)
 
 | Method | mAP | CMC-R1 | Detection Suppression |
 |:-------|:---:|:------:|:--------------------:|
-| RAW (no anonymisation) | 0.815 | 0.940 | — |
+| RAW (no anonymisation) | 0.815 | 0.940 | - |
 | **Depth-zone (proposed)** | **0.584** | **0.239** | 26.7% |
 | Pixelate | 0.649 | 0.342 | 100% |
-| Blur | 0.771 | 0.803 | — |
-| Blackout | 0.595 | 0.342 | — |
+| Blur | 0.771 | 0.803 | - |
+| Blackout | 0.595 | 0.342 | - |
 
 ### Temporal Stability (std of per-track PRS signal)
 
@@ -45,7 +45,7 @@ Surveillance systems must balance identity protection against the visual feature
 |:---------|:-----------:|:-----------:|
 | `pure_head_depth` | **0.042** | **17.9× better** |
 | `headbbox` | 0.485 | 1.6× better |
-| `fullbbox` (baseline) | 0.754 | — |
+| `fullbbox` (baseline) | 0.754 | - |
 
 ---
 
@@ -55,10 +55,10 @@ Surveillance systems must balance identity protection against the visual feature
 depth-aware-privacy-redaction/
 ├── README.md
 ├── requirements.txt           # Unified pip dependencies
-├── CORRECTIONS.md             # Audit of paper↔code discrepancies (read first!)
+├── CORRECTIONS.md             # Audit of paper<->code discrepancies (read first!)
 │
 ├── notebooks/
-│   ├── 01_depth_validation.ipynb       # RealSense ↔ Depth Anything V2 agreement
+│   ├── 01_depth_validation.ipynb       # RealSense <-> Depth Anything V2 agreement
 │   ├── 02_single_video_benchmark.ipynb # Main 16-config benchmark (corrected)
 │   └── 03_multivideo_evaluation.ipynb  # 5-video generalisation evaluation
 │
@@ -80,7 +80,7 @@ depth-aware-privacy-redaction/
 │   └── save_file_2.py     # RAM-buffered recording with HSV depth viz
 │
 └── results/
-    └── README.md          # Placeholder — place paper figures here for reproduction
+    └── README.md          # Placeholder - place paper figures here for reproduction
 ```
 
 ---
@@ -160,10 +160,10 @@ python anon_head.py   # headbbox (A3) formula
 
 | Name | Formula | Source |
 |:-----|:--------|:-------|
-| `fullbbox` (baseline) | `r = max(α_r · ln(100 · A_body / A_img), 1)` | Area — LA3D (Asres et al., 2026) |
-| `headbbox` | `r = max(α_r · ln(5000 · A_head / A_img), 1)` | Head area — this work |
-| `pure_head_depth` | `r = max(α_depth · ln(1 + 99·d), 1)` | Depth-only — this work |
-| `live_no_alpha` | `r = 1 + (R_max − 1)·d` | Linear depth — this work |
+| `fullbbox` (baseline) | `r = max(α_r · ln(100 · A_body / A_img), 1)` | Area - LA3D (Asres et al., 2026) |
+| `headbbox` | `r = max(α_r · ln(5000 · A_head / A_img), 1)` | Head area - this work |
+| `pure_head_depth` | `r = max(α_depth · ln(1 + 99·d), 1)` | Depth-only - this work |
+| `live_no_alpha` | `r = 1 + (R_max - 1)·d` | Linear depth - this work |
 
 Where `d` = median disparity in head bounding box (DA-V2 output, 1=near, 0=far).
 
@@ -175,7 +175,7 @@ Where `d` = median disparity in head bounding box (DA-V2 output, 1=near, 0=far).
 | `headbbox` | 0.4842 | Calibrated for 5000 constant |
 | `pure_head_depth` | 0.3351 | Calibrated to match fullbbox mean r |
 
-> ⚠️ The paper (§3.2, §4.4) states `α_r = 4.5` — this is the original LA3D value. The experiments use the **calibrated values** above. See `CORRECTIONS.md` for the full reconciliation.
+> The paper (§3.2, §4.4) states `α_r = 4.5` - this is the original LA3D value. The experiments use the **calibrated values** above. See `CORRECTIONS.md` for the full reconciliation.
 
 ---
 

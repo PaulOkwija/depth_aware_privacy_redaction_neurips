@@ -1,6 +1,6 @@
 # RealSense Real-Time Anonymization
 
-Real-time person anonymization running directly from an **Intel RealSense D415 / D435** camera using the **LA3D** area-based approach — no depth model inference required, so both scripts run comfortably on **CPU only**.
+Real-time person anonymization running directly from an **Intel RealSense D415 / D435** camera using the **LA3D** area-based approach - no depth model inference required, so both scripts run comfortably on **CPU only**.
 
 ---
 
@@ -8,8 +8,8 @@ Real-time person anonymization running directly from an **Intel RealSense D415 /
 
 | Script | Target | Formula | Output file |
 |---|---|---|---|
-| `anon_body.py` | Full body silhouette | A1 — `r = α·log(body_box_area / frame_area × 100)` | `anonymized_body.mp4` |
-| `anon_head.py` | Head region only | A3 — `r = α·log(head_box_area / frame_area × 5000)` | `anonymized_head.mp4` |
+| `anon_body.py` | Full body silhouette | A1 - `r = α·log(body_box_area / frame_area × 100)` | `anonymized_body.mp4` |
+| `anon_head.py` | Head region only | A3 - `r = α·log(head_box_area / frame_area × 5000)` | `anonymized_head.mp4` |
 
 Both scripts use:
 - **YOLOv8n-seg** for body segmentation masks (silhouette-shaped anonymization, no rectangular boxes)
@@ -92,9 +92,9 @@ Edit the constants at the top of each script:
 ## Performance tips (CPU)
 
 - Switch to **640 × 480** resolution (`STREAM_WIDTH = 640`, `STREAM_HEIGHT = 480`) for ~2× speed-up with minimal quality loss.
-- Use `yolov8n` (nano) models — already the default. Avoid `yolov8m` or larger on CPU.
+- Use `yolov8n` (nano) models - already the default. Avoid `yolov8m` or larger on CPU.
 - Close other GPU-heavy applications; YOLOv8 on CPU uses all available cores via OpenMP.
-- Expected throughput on a modern laptop CPU: **4–10 FPS** at 1280×720, **10–20 FPS** at 640×480.
+- Expected throughput on a modern laptop CPU: **4-10 FPS** at 1280×720, **10-20 FPS** at 640×480.
 
 ---
 
